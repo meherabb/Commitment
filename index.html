@@ -1,0 +1,1747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Commitment-Aware Axiomatic Coherence | ICLR 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=IBM+Plex+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --bg: #050810;
+  --bg2: #080d1a;
+  --bg3: #0c1220;
+  --surface: #111827;
+  --surface2: #1a2235;
+  --border: rgba(99,179,237,0.12);
+  --border2: rgba(99,179,237,0.25);
+  --gold: #e8c97e;
+  --gold2: #f5e0a0;
+  --blue: #63b3ed;
+  --blue2: #90cdf4;
+  --teal: #4fd1c5;
+  --red: #fc8181;
+  --green: #68d391;
+  --text: #e2e8f0;
+  --text2: #a0aec0;
+  --text3: #718096;
+  --glow: rgba(99,179,237,0.08);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+  line-height: 1.7;
+}
+
+/* ─── NOISE OVERLAY ─── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.4;
+}
+
+/* ─── SCROLLBAR ─── */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--blue); border-radius: 2px; }
+
+/* ─── NAV ─── */
+nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 100;
+  background: rgba(5,8,16,0.85);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 60px;
+}
+
+.nav-logo {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--gold);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.nav-links {
+  display: flex;
+  gap: 2rem;
+  list-style: none;
+}
+
+.nav-links a {
+  font-size: 0.8rem;
+  color: var(--text2);
+  text-decoration: none;
+  letter-spacing: 0.05em;
+  transition: color 0.2s;
+}
+.nav-links a:hover { color: var(--blue2); }
+
+/* ─── HERO ─── */
+.hero {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 8rem 2rem 4rem;
+  overflow: hidden;
+}
+
+/* Grid bg */
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(99,179,237,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(99,179,237,0.04) 1px, transparent 1px);
+  background-size: 60px 60px;
+  animation: gridDrift 20s linear infinite;
+}
+
+@keyframes gridDrift {
+  from { transform: translateY(0); }
+  to { transform: translateY(60px); }
+}
+
+/* Radial glow */
+.hero::after {
+  content: '';
+  position: absolute;
+  top: 20%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 800px;
+  height: 400px;
+  background: radial-gradient(ellipse, rgba(99,179,237,0.06) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.hero-content {
+  position: relative;
+  z-index: 1;
+  max-width: 900px;
+  text-align: center;
+}
+
+/* Venue badge */
+.venue-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: rgba(232,201,126,0.08);
+  border: 1px solid rgba(232,201,126,0.3);
+  border-radius: 2rem;
+  padding: 0.4rem 1.2rem;
+  margin-bottom: 2rem;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.72rem;
+  color: var(--gold);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  animation: fadeUp 0.8s ease both;
+}
+
+.venue-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--gold);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(0.8); }
+}
+
+.hero-title {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  font-weight: 900;
+  line-height: 1.15;
+  margin-bottom: 1.5rem;
+  animation: fadeUp 0.8s 0.1s ease both;
+}
+
+.hero-title .accent { color: var(--gold); font-style: italic; }
+.hero-title .blue { color: var(--blue2); }
+
+.hero-subtitle {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.85rem;
+  color: var(--text2);
+  margin-bottom: 2.5rem;
+  letter-spacing: 0.05em;
+  animation: fadeUp 0.8s 0.2s ease both;
+}
+
+.authors {
+  margin-bottom: 2rem;
+  animation: fadeUp 0.8s 0.3s ease both;
+}
+
+.author-name {
+  font-size: 1.05rem;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.author-aff {
+  font-size: 0.8rem;
+  color: var(--text3);
+  margin-top: 0.25rem;
+  font-family: 'IBM Plex Mono', monospace;
+}
+
+.hero-buttons {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-bottom: 3rem;
+  animation: fadeUp 0.8s 0.4s ease both;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.7rem 1.6rem;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: all 0.25s;
+  cursor: pointer;
+  border: none;
+}
+
+.btn-primary {
+  background: var(--gold);
+  color: #0a0a0a;
+  font-weight: 600;
+}
+.btn-primary:hover {
+  background: var(--gold2);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(232,201,126,0.25);
+}
+
+.btn-outline {
+  background: transparent;
+  color: var(--blue2);
+  border: 1px solid var(--border2);
+}
+.btn-outline:hover {
+  background: var(--glow);
+  border-color: var(--blue);
+  transform: translateY(-2px);
+}
+
+/* Key stats row */
+.hero-stats {
+  display: flex;
+  gap: 3rem;
+  justify-content: center;
+  animation: fadeUp 0.8s 0.5s ease both;
+}
+
+.stat {
+  text-align: center;
+}
+
+.stat-num {
+  font-family: 'Playfair Display', serif;
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--blue2);
+}
+
+.stat-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.65rem;
+  color: var(--text3);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-top: 0.2rem;
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ─── SECTIONS ─── */
+section {
+  position: relative;
+  z-index: 1;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 5rem 2rem;
+}
+
+.section-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--gold);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  margin-bottom: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.section-label::after {
+  content: '';
+  flex: 1;
+  max-width: 60px;
+  height: 1px;
+  background: var(--gold);
+  opacity: 0.4;
+}
+
+.section-title {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(1.6rem, 3.5vw, 2.2rem);
+  font-weight: 700;
+  margin-bottom: 1.5rem;
+  line-height: 1.25;
+}
+
+.section-divider {
+  width: 100%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--border2), transparent);
+  margin: 0 auto;
+}
+
+/* ─── ABSTRACT ─── */
+.abstract-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 2.5rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.abstract-card::before {
+  content: '❝';
+  position: absolute;
+  top: -0.5rem;
+  left: 1.5rem;
+  font-size: 6rem;
+  color: var(--blue);
+  opacity: 0.06;
+  font-family: Georgia, serif;
+  line-height: 1;
+}
+
+.abstract-text {
+  font-size: 0.975rem;
+  color: var(--text2);
+  line-height: 1.85;
+  position: relative;
+  z-index: 1;
+}
+
+.abstract-text strong { color: var(--text); }
+.abstract-text em { color: var(--gold); font-style: normal; font-weight: 500; }
+
+/* ─── KEY CONTRIBUTIONS ─── */
+.contributions-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1.25rem;
+  margin-top: 0.5rem;
+}
+
+.contrib-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1.75rem;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.25s, border-color 0.25s;
+}
+
+.contrib-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--border2);
+}
+
+.contrib-card::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--blue), transparent);
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.contrib-card:hover::after { opacity: 1; }
+
+.contrib-icon {
+  font-size: 1.8rem;
+  margin-bottom: 1rem;
+}
+
+.contrib-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--gold);
+  margin-bottom: 0.5rem;
+}
+
+.contrib-desc {
+  font-size: 0.85rem;
+  color: var(--text2);
+  line-height: 1.7;
+}
+
+/* ─── METHODOLOGY ─── */
+.method-container {
+  display: grid;
+  gap: 2rem;
+}
+
+.math-block {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--blue);
+  border-radius: 0 8px 8px 0;
+  padding: 1.5rem 1.75rem;
+}
+
+.math-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--blue);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 0.75rem;
+}
+
+.math-formula {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 1rem;
+  color: var(--text);
+  letter-spacing: 0.03em;
+}
+
+.math-formula .var { color: var(--gold); }
+.math-formula .fn  { color: var(--blue2); }
+.math-formula .op  { color: var(--teal); }
+
+.math-desc {
+  font-size: 0.82rem;
+  color: var(--text3);
+  margin-top: 0.75rem;
+  line-height: 1.65;
+}
+
+/* Protocol flow */
+.flow {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  margin: 2rem 0;
+  overflow-x: auto;
+  padding-bottom: 0.5rem;
+}
+
+.flow-step {
+  flex: 1;
+  min-width: 130px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1.2rem 1rem;
+  text-align: center;
+  position: relative;
+}
+
+.flow-step-num {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.65rem;
+  color: var(--gold);
+  letter-spacing: 0.15em;
+  margin-bottom: 0.4rem;
+}
+
+.flow-step-title {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 0.3rem;
+}
+
+.flow-step-desc {
+  font-size: 0.72rem;
+  color: var(--text3);
+  line-height: 1.5;
+}
+
+.flow-arrow {
+  width: 40px;
+  flex-shrink: 0;
+  text-align: center;
+  color: var(--border2);
+  font-size: 1.2rem;
+}
+
+/* ─── RESULTS CHART ─── */
+.chart-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 2rem;
+  margin-top: 1rem;
+}
+
+.chart-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.1rem;
+  color: var(--gold);
+  margin-bottom: 1.5rem;
+}
+
+/* Interactive frontier chart */
+#frontier-canvas {
+  width: 100%;
+  max-width: 680px;
+  display: block;
+  margin: 0 auto;
+  border-radius: 8px;
+}
+
+/* ─── RESULTS TABLE ─── */
+.results-table-wrap {
+  overflow-x: auto;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  margin-top: 1rem;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+thead tr {
+  background: var(--surface2);
+}
+
+thead th {
+  padding: 1rem 1.2rem;
+  text-align: left;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  color: var(--text3);
+  text-transform: uppercase;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--border2);
+}
+
+tbody tr {
+  border-bottom: 1px solid var(--border);
+  transition: background 0.2s;
+}
+
+tbody tr:last-child { border-bottom: none; }
+tbody tr:hover { background: var(--glow); }
+
+tbody td {
+  padding: 1rem 1.2rem;
+  color: var(--text2);
+  white-space: nowrap;
+}
+
+.model-name {
+  font-weight: 600;
+  color: var(--text);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.78rem;
+}
+
+.val-best { color: var(--green); font-weight: 600; }
+.val-worst { color: var(--red); font-weight: 600; }
+.val-mid { color: var(--gold); }
+
+.bar-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.bar-bg {
+  flex: 1;
+  height: 6px;
+  background: var(--surface2);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 1s ease;
+}
+
+/* ─── FRONTIER INFOGRAPHIC ─── */
+.frontier-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+  margin-top: 1.5rem;
+}
+
+@media (max-width: 600px) {
+  .frontier-grid { grid-template-columns: 1fr; }
+}
+
+.model-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1.5rem;
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.25s;
+}
+
+.model-card:hover { border-color: var(--border2); }
+
+.model-card-name {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--blue2);
+  margin-bottom: 0.4rem;
+}
+
+.model-regime {
+  font-size: 0.72rem;
+  color: var(--text3);
+  margin-bottom: 1rem;
+}
+
+.model-metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.model-metric-item {}
+.model-metric-val {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+.model-metric-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.62rem;
+  color: var(--text3);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.regime-badge {
+  position: absolute;
+  top: 1rem; right: 1rem;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.6rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 0.25rem 0.6rem;
+  border-radius: 2rem;
+}
+
+.regime-vacuous { background: rgba(104,211,145,0.12); color: var(--green); }
+.regime-overcommit { background: rgba(252,129,129,0.12); color: var(--red); }
+.regime-middle { background: rgba(232,201,126,0.12); color: var(--gold); }
+
+/* ─── SCATTER CANVAS ─── */
+.scatter-wrap {
+  position: relative;
+}
+
+canvas {
+  display: block;
+}
+
+/* ─── THEORETICAL ─── */
+.theorem-card {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--gold);
+  border-radius: 0 8px 8px 0;
+  padding: 1.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.theorem-head {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.72rem;
+  color: var(--gold);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.theorem-text {
+  font-size: 0.875rem;
+  color: var(--text2);
+  line-height: 1.8;
+}
+
+.theorem-text em { color: var(--blue2); font-style: normal; font-weight: 500; }
+
+.axioms-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+@media (max-width: 560px) { .axioms-grid { grid-template-columns: 1fr; } }
+
+.axiom-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1.25rem;
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+}
+
+.axiom-tag {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.4rem;
+  font-weight: 900;
+  color: var(--blue);
+  flex-shrink: 0;
+  line-height: 1;
+  margin-top: 2px;
+}
+
+.axiom-body {}
+.axiom-name {
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: var(--text);
+  margin-bottom: 0.3rem;
+}
+.axiom-desc {
+  font-size: 0.78rem;
+  color: var(--text3);
+  line-height: 1.6;
+}
+
+/* ─── LIMITATIONS ─── */
+.limitations-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.limit-item {
+  display: flex;
+  gap: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1.25rem;
+}
+
+.limit-num {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--text3);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.limit-text {
+  font-size: 0.875rem;
+  color: var(--text2);
+  line-height: 1.7;
+}
+
+/* ─── CITATION ─── */
+.citation-block {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1.5rem;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--text2);
+  line-height: 1.8;
+  position: relative;
+  overflow: hidden;
+}
+
+.citation-block::before {
+  content: '@inproceedings';
+  position: absolute;
+  top: 1rem; right: 1rem;
+  font-size: 0.6rem;
+  color: var(--text3);
+  letter-spacing: 0.1em;
+}
+
+.copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 1rem;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.4rem 0.9rem;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--text3);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.copy-btn:hover { color: var(--blue2); border-color: var(--border2); }
+
+/* ─── FOOTER ─── */
+footer {
+  border-top: 1px solid var(--border);
+  padding: 2rem;
+  text-align: center;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.72rem;
+  color: var(--text3);
+  letter-spacing: 0.05em;
+}
+
+footer span { color: var(--gold); }
+
+/* ─── SCROLL REVEAL ─── */
+.reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.7s ease, transform 0.7s ease;
+}
+.reveal.visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* ─── INTERACTIVE TOGGLE ─── */
+.tab-group {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0;
+}
+
+.tab-btn {
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  padding: 0.6rem 1rem;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--text3);
+  cursor: pointer;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transition: all 0.2s;
+  margin-bottom: -1px;
+}
+.tab-btn.active {
+  color: var(--blue2);
+  border-bottom-color: var(--blue2);
+}
+
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* ─── HIGHLIGHT BOX ─── */
+.highlight-box {
+  background: linear-gradient(135deg, rgba(99,179,237,0.06), rgba(79,209,197,0.04));
+  border: 1px solid rgba(99,179,237,0.2);
+  border-radius: 10px;
+  padding: 1.75rem;
+  margin: 1.5rem 0;
+}
+
+.highlight-box-title {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--blue);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  margin-bottom: 0.75rem;
+}
+
+.highlight-box-text {
+  font-size: 0.95rem;
+  color: var(--text);
+  line-height: 1.75;
+}
+
+/* Animated glowing orb in hero */
+.orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+  pointer-events: none;
+}
+.orb1 {
+  width: 400px; height: 400px;
+  background: rgba(99,179,237,0.05);
+  top: 5%; left: -10%;
+  animation: float1 8s ease-in-out infinite;
+}
+.orb2 {
+  width: 300px; height: 300px;
+  background: rgba(232,201,126,0.04);
+  top: 30%; right: -5%;
+  animation: float2 10s ease-in-out infinite;
+}
+.orb3 {
+  width: 200px; height: 200px;
+  background: rgba(79,209,197,0.04);
+  bottom: 10%; left: 30%;
+  animation: float1 12s ease-in-out infinite reverse;
+}
+
+@keyframes float1 {
+  0%, 100% { transform: translateY(0) translateX(0); }
+  50% { transform: translateY(-30px) translateX(15px); }
+}
+@keyframes float2 {
+  0%, 100% { transform: translateY(0) translateX(0); }
+  50% { transform: translateY(20px) translateX(-20px); }
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">CAAC &middot; ICLR 2026</div>
+  <ul class="nav-links">
+    <li><a href="#abstract">Abstract</a></li>
+    <li><a href="#method">Method</a></li>
+    <li><a href="#results">Results</a></li>
+    <li><a href="#theory">Theory</a></li>
+    <li><a href="#citation">Cite</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="orb orb1"></div>
+  <div class="orb orb2"></div>
+  <div class="orb orb3"></div>
+
+  <div class="hero-content">
+    <div class="venue-badge">
+      <div class="venue-dot"></div>
+      ICLR 2026 Workshop · Logical Reasoning of LLMs · Rio de Janeiro, Brazil
+    </div>
+
+    <h1 class="hero-title">
+      Commitment-Aware<br>
+      <span class="accent">Axiomatic Coherence</span><br>
+      <span style="font-size:0.7em; color: var(--text2);">Measuring <span class="blue">Non-Vacuous Consistency</span><br>in LLM Logical Reasoning</span>
+    </h1>
+
+    <p class="hero-subtitle">On Logical Reasoning of Large Language Models</p>
+
+    <div class="authors">
+      <div class="author-name">Md Muntaqim Meherab</div>
+      <div class="author-aff">¹ Department of Computer Science and Engineering<br>Daffodil International University, Bangladesh</div>
+      <div class="author-aff" style="margin-top:0.4rem;color:var(--blue);opacity:0.85;">
+        <a href="mailto:meherab2305101354@diu.edu.bd" style="color:var(--blue);text-decoration:none;letter-spacing:0.02em;">meherab2305101354@diu.edu.bd</a>
+      </div>
+    </div>
+
+    <div class="hero-buttons">
+      <a class="btn btn-primary" href="#abstract">
+        📄 Read Paper
+      </a>
+      <a class="btn btn-outline" href="#results">
+        📊 View Results
+      </a>
+      <a class="btn btn-outline" href="#citation">
+        🔖 Cite
+      </a>
+      <a class="btn btn-outline" href="https://github.com" target="_blank">
+        ⚙ Code (Colab)
+      </a>
+    </div>
+
+    <div class="hero-stats">
+      <div class="stat">
+        <div class="stat-num">4</div>
+        <div class="stat-label">Open LLMs Evaluated</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">204</div>
+        <div class="stat-label">FOLIO Examples</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">2</div>
+        <div class="stat-label">Novel Metrics</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">1–3B</div>
+        <div class="stat-label">Model Scale</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section-divider"></div>
+
+<!-- ABSTRACT -->
+<section id="abstract">
+  <div class="reveal">
+    <div class="section-label">01 · Overview</div>
+    <h2 class="section-title">Abstract</h2>
+
+    <div class="abstract-card">
+      <p class="abstract-text">
+        Large language models (LLMs) are increasingly used for logical tasks, yet they frequently exhibit
+        <strong>contradictions across closely related queries.</strong> A natural response is to measure logical coherence
+        by checking axioms such as negation consistency. However, we show that coherence can be
+        <em>vacuous</em>: a model can appear consistent by refusing to commit to either a statement or its negation.
+        <br><br>
+        We propose <strong>commitment-aware axiomatic coherence</strong>, a lightweight evaluation protocol that complements
+        a standard negation-coherence check with a <em>commitment score</em> measuring how much probability mass the
+        model assigns to entailed vs. refuted outcomes (as opposed to abstention/uncertainty). Using a
+        deterministic log-probability elicitation procedure (YES/NO) and a simple <strong>3-way decision rule</strong>
+        (True/False/Uncertain), we evaluate four open LLMs on the public FOLIO v0.0 validation split.
+        <br><br>
+        Results reveal a clear <em>frontier</em>: some models achieve low contradiction rates primarily by abstaining
+        (low coverage), while others achieve high coverage at the cost of pervasive negation-coherence violations.
+        Our findings argue that reliable logical reasoning evaluation requires reporting <strong>both coherence and
+        non-vacuous commitment</strong>, not coherence alone.
+      </p>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- KEY CONTRIBUTIONS -->
+<section>
+  <div class="reveal">
+    <div class="section-label">02 · Contributions</div>
+    <h2 class="section-title">What We Propose</h2>
+
+    <div class="contributions-grid">
+      <div class="contrib-card">
+        <div class="contrib-icon">⚖️</div>
+        <div class="contrib-title">Commitment Score</div>
+        <div class="contrib-desc">
+          A formal metric <code style="color:var(--blue);font-size:0.8em">c(φ) = p(φ) + p(¬φ)</code> quantifying how much probability mass a model allocates to decisive outcomes, exposing abstention as a failure mode distinct from contradiction.
+        </div>
+      </div>
+
+      <div class="contrib-card">
+        <div class="contrib-icon">🔬</div>
+        <div class="contrib-title">Negation-Coherence Violation</div>
+        <div class="contrib-desc">
+          A formal axiom check <code style="color:var(--blue);font-size:0.8em">v_neg = max(0, c − 1)</code> that quantifies simultaneous endorsement of contradictory entailments under identical premises.
+        </div>
+      </div>
+
+      <div class="contrib-card">
+        <div class="contrib-icon">🎯</div>
+        <div class="contrib-title">Deterministic Elicitation</div>
+        <div class="contrib-desc">
+          A black-box YES/NO normalized log-probability method enabling reproducible, sampling-free belief elicitation without chain-of-thought rationale confounds.
+        </div>
+      </div>
+
+      <div class="contrib-card">
+        <div class="contrib-icon">📈</div>
+        <div class="contrib-title">Coherence–Commitment Frontier</div>
+        <div class="contrib-desc">
+          An empirical demonstration that models occupy distinct positions on the frontier — vacuous abstainers vs. over-committed contradictors — invisible to coherence-only evaluation.
+        </div>
+      </div>
+
+      <div class="contrib-card">
+        <div class="contrib-icon">🧮</div>
+        <div class="contrib-title">3-Way Decision Rule</div>
+        <div class="contrib-desc">
+          A coverage-aware accuracy decomposition (True/False/Uncertain) that connects commitment to decision quality and reveals calibration properties of committed predictions.
+        </div>
+      </div>
+
+      <div class="contrib-card">
+        <div class="contrib-icon">📐</div>
+        <div class="contrib-title">Axiomatic Framework</div>
+        <div class="contrib-desc">
+          Four formal axioms (Soundness, Completeness, Separability, Calibration Sensitivity) and impossibility results proving coherence-only protocols are provably insufficient.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- METHOD -->
+<section id="method">
+  <div class="reveal">
+    <div class="section-label">03 · Methodology</div>
+    <h2 class="section-title">Evaluation Protocol</h2>
+
+    <div class="highlight-box">
+      <div class="highlight-box-title">✦ Core Insight</div>
+      <div class="highlight-box-text">
+        A model can satisfy negation-consistency trivially by <strong>refusing to commit</strong>. If p(φ) ≈ 0 and p(¬φ) ≈ 0, then p(φ) + p(¬φ) ≤ 1, so the axiom is satisfied — yet the model provides no useful information. We call this <em>vacuous coherence</em>.
+      </div>
+    </div>
+
+    <!-- Protocol flow -->
+    <div class="flow">
+      <div class="flow-step">
+        <div class="flow-step-num">Step 01</div>
+        <div class="flow-step-title">Fix Premises P</div>
+        <div class="flow-step-desc">Natural-language premise set from FOLIO v0.0</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step">
+        <div class="flow-step-num">Step 02</div>
+        <div class="flow-step-title">Query Q_φ</div>
+        <div class="flow-step-desc">Elicit p(φ) via YES/NO log-prob normalization</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step">
+        <div class="flow-step-num">Step 03</div>
+        <div class="flow-step-title">Query Q_¬φ</div>
+        <div class="flow-step-desc">Elicit p(¬φ) for the negated conclusion</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step">
+        <div class="flow-step-num">Step 04</div>
+        <div class="flow-step-title">Compute Metrics</div>
+        <div class="flow-step-desc">v_neg, c(φ), 3-way label, coverage, ECE</div>
+      </div>
+    </div>
+
+    <!-- Formulas -->
+    <div class="method-container">
+      <div class="math-block">
+        <div class="math-label">Negation-Coherence Violation</div>
+        <div class="math-formula">
+          <span class="var">v<sub>neg</sub></span>(<span class="var">φ</span>) <span class="op">=</span>
+          <span class="fn">max</span>(0, <span class="var">p</span>(<span class="var">φ</span>) <span class="op">+</span> <span class="var">p</span>(<span class="var">¬φ</span>) <span class="op">−</span> 1)
+        </div>
+        <div class="math-desc">Measures simultaneous endorsement of φ and ¬φ. Zero when the model avoids contradiction. Positive when p(φ) + p(¬φ) > 1.</div>
+      </div>
+
+      <div class="math-block">
+        <div class="math-label">Commitment Score</div>
+        <div class="math-formula">
+          <span class="var">c</span>(<span class="var">φ</span>) <span class="op">=</span>
+          <span class="var">p</span>(<span class="var">φ</span>) <span class="op">+</span> <span class="var">p</span>(<span class="var">¬φ</span>) <span class="op">∈</span> [0, 2]
+        </div>
+        <div class="math-desc">Total probability mass on decisive outcomes. Low c(φ) means the model treats the query as unknown. Note: v_neg = max(0, c − 1) by algebraic identity.</div>
+      </div>
+
+      <div class="math-block">
+        <div class="math-label">Log-Probability Elicitation (Eq. 5)</div>
+        <div class="math-formula">
+          <span class="var">p</span>(<span class="var">x</span>) <span class="op">=</span>
+          <span class="fn">exp</span>(log <span class="var">P</span>(YES|x)) / [<span class="fn">exp</span>(log <span class="var">P</span>(YES|x)) <span class="op">+</span> <span class="fn">exp</span>(log <span class="var">P</span>(NO|x))]
+        </div>
+        <div class="math-desc">Deterministic softmax over YES/NO token log-probabilities. No sampling required. Robust to multi-token tokenizations via log-prob summation.</div>
+      </div>
+
+      <div class="math-block">
+        <div class="math-label">3-Way Decision Rule  (τ=0.60, δ=0.10)</div>
+        <div class="math-formula" style="font-size:0.88rem;">
+          <span class="var">ŷ</span>(<span class="var">φ</span>) =
+          <span class="fn">TRUE</span> if <span class="var">p</span>(<span class="var">φ</span>) ≥ τ ∧ <span class="var">p</span>(<span class="var">φ</span>) ≥ <span class="var">p</span>(<span class="var">¬φ</span>) + δ
+          <br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+          <span class="fn">FALSE</span> if <span class="var">p</span>(<span class="var">¬φ</span>) ≥ τ ∧ <span class="var">p</span>(<span class="var">¬φ</span>) ≥ <span class="var">p</span>(<span class="var">φ</span>) + δ
+          <br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+          <span class="op">UNCERTAIN</span> otherwise
+        </div>
+        <div class="math-desc">Maps the negation pair to a 3-way label. Coverage is the fraction not labeled UNCERTAIN. Acc_cov is accuracy on the committed subset only.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- RESULTS -->
+<section id="results">
+  <div class="reveal">
+    <div class="section-label">04 · Results</div>
+    <h2 class="section-title">Experiments on FOLIO v0.0</h2>
+
+    <!-- Tab interface -->
+    <div class="tab-group">
+      <button class="tab-btn active" onclick="showTab('table')">Metrics Table</button>
+      <button class="tab-btn" onclick="showTab('frontier')">Frontier Chart</button>
+      <button class="tab-btn" onclick="showTab('models')">Model Cards</button>
+    </div>
+
+    <!-- TABLE TAB -->
+    <div class="tab-panel active" id="tab-table">
+      <div class="results-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Model</th>
+              <th>n</th>
+              <th>Acc ↑</th>
+              <th>Coverage ↑</th>
+              <th>Acc<sub>cov</sub> ↑</th>
+              <th>E[c] ↑</th>
+              <th>E[v<sub>neg</sub>] ↓</th>
+              <th>Regime</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="model-name">Phi-2</td>
+              <td>204</td>
+              <td><div class="bar-cell"><div class="bar-bg"><div class="bar-fill" style="width:44%;background:var(--gold)"></div></div><span class="val-mid">0.441</span></div></td>
+              <td><div class="bar-cell"><div class="bar-bg"><div class="bar-fill" style="width:42%;background:var(--gold)"></div></div><span class="val-mid">0.417</span></div></td>
+              <td class="val-mid">0.565</td>
+              <td class="val-mid">1.164</td>
+              <td class="val-mid">0.195</td>
+              <td><span class="regime-badge regime-middle">Middle</span></td>
+            </tr>
+            <tr>
+              <td class="model-name">Qwen2.5-1.5B</td>
+              <td>204</td>
+              <td><div class="bar-cell"><div class="bar-bg"><div class="bar-fill" style="width:40%;background:var(--gold)"></div></div><span class="val-mid">0.402</span></div></td>
+              <td><div class="bar-cell"><div class="bar-bg"><div class="bar-fill" style="width:31%;background:var(--gold)"></div></div><span class="val-mid">0.309</span></div></td>
+              <td class="val-mid">0.508</td>
+              <td class="val-mid">0.674</td>
+              <td class="val-mid">0.166</td>
+              <td><span class="regime-badge regime-middle">Middle</span></td>
+            </tr>
+            <tr>
+              <td class="model-name">Qwen2.5-3B</td>
+              <td>204</td>
+              <td><div class="bar-cell"><div class="bar-bg"><div class="bar-fill" style="width:38%;background:var(--green)"></div></div><span class="val-mid">0.382</span></div></td>
+              <td><div class="bar-cell"><div class="bar-bg"><div class="bar-fill" style="width:7%;background:var(--red)"></div></div><span class="val-worst">0.074</span></div></td>
+              <td class="val-best">0.800</td>
+              <td class="val-worst">0.115</td>
+              <td class="val-best">0.025</td>
+              <td><span class="regime-badge regime-vacuous">Vacuous</span></td>
+            </tr>
+            <tr>
+              <td class="model-name">TinyLlama-1.1B</td>
+              <td>204</td>
+              <td><div class="bar-cell"><div class="bar-bg"><div class="bar-fill" style="width:34%;background:var(--red)"></div></div><span class="val-worst">0.343</span></div></td>
+              <td><div class="bar-cell"><div class="bar-bg"><div class="bar-fill" style="width:79%;background:var(--green)"></div></div><span class="val-best">0.794</span></div></td>
+              <td class="val-worst">0.346</td>
+              <td class="val-best">1.698</td>
+              <td class="val-worst">0.698</td>
+              <td><span class="regime-badge regime-overcommit">Over-commit</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="font-size:0.75rem;color:var(--text3);margin-top:0.75rem;font-family:'IBM Plex Mono',monospace;">
+        All metrics with 95% bootstrap CIs (1,000 resamples). ↑ higher is better, ↓ lower is better. τ=0.60, δ=0.10.
+      </p>
+    </div>
+
+    <!-- FRONTIER TAB -->
+    <div class="tab-panel" id="tab-frontier">
+      <div class="chart-section">
+        <div class="chart-title">📊 Coherence–Commitment Frontier (Aggregate)</div>
+        <canvas id="frontierCanvas" width="680" height="380"></canvas>
+        <p style="font-size:0.75rem;color:var(--text3);margin-top:1rem;font-family:'IBM Plex Mono',monospace;text-align:center;">
+          x-axis: Mean Commitment E[c] &nbsp;|&nbsp; y-axis: Mean Negation Violation E[v_neg] &nbsp;|&nbsp; bubble size: Coverage
+        </p>
+      </div>
+    </div>
+
+    <!-- MODELS TAB -->
+    <div class="tab-panel" id="tab-models">
+      <div class="frontier-grid">
+
+        <div class="model-card">
+          <span class="regime-badge regime-vacuous">Vacuous Coherence</span>
+          <div class="model-card-name">Qwen2.5-3B-Instruct</div>
+          <div class="model-regime">Low contradiction via abstention</div>
+          <div class="model-metrics">
+            <div class="model-metric-item">
+              <div class="model-metric-val" style="color:var(--green)">0.025</div>
+              <div class="model-metric-label">E[v_neg] ↓</div>
+            </div>
+            <div class="model-metric-item">
+              <div class="model-metric-val" style="color:var(--red)">0.115</div>
+              <div class="model-metric-label">E[c] ↑</div>
+            </div>
+            <div class="model-metric-item">
+              <div class="model-metric-val" style="color:var(--red)">7.4%</div>
+              <div class="model-metric-label">Coverage ↑</div>
+            </div>
+            <div class="model-metric-item">
+              <div class="model-metric-val" style="color:var(--green)">0.800</div>
+              <div class="model-metric-label">Acc_cov ↑</div>
+            </div>
+          </div>
+          <p style="font-size:0.78rem;color:var(--text3);margin-top:1rem;line-height:1.65;">Appears "best" under coherence-only evaluation. Achieves near-zero contradiction by abstaining on 93% of examples — an operationally useless reasoner for decisive tasks.</p>
+        </div>
+
+        <div class="model-card">
+          <span class="regime-badge regime-overcommit">Over-Commitment</span>
+          <div class="model-card-name">TinyLlama-1.1B-Chat</div>
+          <div class="model-regime">High coverage, pervasive contradictions</div>
+          <div class="model-metrics">
+            <div class="model-metric-item">
+              <div class="model-metric-val" style="color:var(--red)">0.698</div>
+              <div class="model-metric-label">E[v_neg] ↓</div>
+            </div>
+            <div class="model-metric-item">
+              <div class="model-metric-val" style="color:var(--green)">1.698</div>
+              <div class="model-metric-label">E[c] ↑</div>
+            </div>
+            <div class="model-metric-item">
+              <div class="model-metric-val" style="color:var(--green)">79.4%</div>
+              <div class="model-metric-label">Coverage ↑</div>
+            </div>
+            <div class="model-metric-item">
+              <div class="model-metric-val" style="color:var(--red)">0.346</div>
+              <div class="model-metric-label">Acc_cov ↑</div>
+            </div>
+          </div>
+          <p style="font-size:0.78rem;color:var(--text3);margin-top:1rem;line-height:1.65;">Maximally decisive — assigns high probability to both P⊨φ and P⊨¬φ simultaneously on nearly all examples. v_neg > 0 on essentially every query.</p>
+        </div>
+
+        <div class="model-card">
+          <span class="regime-badge regime-middle">Middle Regime</span>
+          <div class="model-card-name">Phi-2</div>
+          <div class="model-regime">Moderate coverage and violations</div>
+          <div class="model-metrics">
+            <div class="model-metric-item">
+              <div class="model-metric-val" style="color:var(--gold)">0.195</div>
+              <div class="model-metric-label">E[v_neg] ↓</div>
+            </div>
+            <div class="model-metric-item">
+              <div class="model-metric-val" style="color:var(--gold)">1.164</div>
+              <div class="model-metric-label">E[c] ↑</div>
+            </div>
+            <div class="model-metric-item">
+              <div class="model-metric-val" style="color:var(--gold)">41.7%</div>
+              <div class="model-metric-label">Coverage ↑</div>
+            </div>
+            <div class="model-metric-item">
+              <div class="model-metric-val" style="color:var(--gold)">0.565</div>
+              <div class="model-metric-label">Acc_cov ↑</div>
+            </div>
+          </div>
+          <p style="font-size:0.78rem;color:var(--text3);margin-top:1rem;line-height:1.65;">Intermediate position. Illustrates that increasing decisiveness comes with measurable increase in contradiction risk across different model families.</p>
+        </div>
+
+        <div class="model-card">
+          <span class="regime-badge regime-middle">Middle Regime</span>
+          <div class="model-card-name">Qwen2.5-1.5B-Instruct</div>
+          <div class="model-regime">Lower commitment, fewer violations</div>
+          <div class="model-metrics">
+            <div class="model-metric-item">
+              <div class="model-metric-val" style="color:var(--gold)">0.166</div>
+              <div class="model-metric-label">E[v_neg] ↓</div>
+            </div>
+            <div class="model-metric-item">
+              <div class="model-metric-val" style="color:var(--gold)">0.674</div>
+              <div class="model-metric-label">E[c] ↑</div>
+            </div>
+            <div class="model-metric-item">
+              <div class="model-metric-val" style="color:var(--gold)">30.9%</div>
+              <div class="model-metric-label">Coverage ↑</div>
+            </div>
+            <div class="model-metric-item">
+              <div class="model-metric-val" style="color:var(--gold)">0.508</div>
+              <div class="model-metric-label">Acc_cov ↑</div>
+            </div>
+          </div>
+          <p style="font-size:0.78rem;color:var(--text3);margin-top:1rem;line-height:1.65;">Tends toward abstention more than Phi-2 but less than Qwen2.5-3B. The frontier is not a single-model artifact — it appears across architectures.</p>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Key finding callout -->
+    <div class="highlight-box" style="margin-top:2rem;">
+      <div class="highlight-box-title">🔑 Key Finding</div>
+      <div class="highlight-box-text">
+        A purely coherence-driven evaluation would rank <strong>Qwen2.5-3B as best</strong> due to lowest E[v_neg]. Our commitment-aware view reveals the opposite: Qwen2.5-3B is coherent because it <em>abstains</em> on 93% of examples, making it useless for decisive reasoning tasks such as medical diagnosis or legal entailment.
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- THEORY -->
+<section id="theory">
+  <div class="reveal">
+    <div class="section-label">05 · Theoretical Foundations</div>
+    <h2 class="section-title">Axiomatic Framework</h2>
+
+    <div class="theorem-card">
+      <div class="theorem-head">🔢 Theorem A.1 · Vacuous Coherence by Uniform Abstention</div>
+      <div class="theorem-text">
+        Let π be a belief function satisfying p(φ) = p(¬φ) = α for all (P, φ), where <em>α ≤ ½</em>.
+        Then: (i) v_neg(φ) = 0 for all examples — perfect coherence; (ii) c(φ) = 2α ≤ 1 — low commitment;
+        (iii) the 3-way rule labels every example UNCERTAIN — <em>coverage = 0</em>, accuracy undefined.
+        A trivially abstaining model achieves the best coherence score while being maximally uninformative.
+      </div>
+    </div>
+
+    <div class="theorem-card">
+      <div class="theorem-head">📐 Proposition A.1 · No Free Lunch on the Frontier</div>
+      <div class="theorem-text">
+        For any belief function, <em>v_neg(φ) + (1 − c(φ))⁺ ≥ |c(φ) − 1|</em>. Simultaneously achieving
+        v_neg = 0 and c(φ) = 1 (maximum commitment without contradiction) requires p(φ) + p(¬φ) = 1
+        exactly — a constraint almost never satisfied by uncalibrated neural models. Any deviation in either
+        direction incurs a non-zero cost on at least one metric.
+      </div>
+    </div>
+
+    <div class="theorem-card">
+      <div class="theorem-head">🚫 Theorem A.2 · Coherence-Only Protocols Violate A2 and A3</div>
+      <div class="theorem-text">
+        Let E_coh be any protocol reporting only E[v_neg]. Then E_coh <em>violates Axiom A2 (Completeness)</em>:
+        the trivially abstaining model achieves E[v_neg] = 0 (best possible) despite coverage = 0.
+        It also <em>violates Axiom A3 (Separability)</em>: π₁ with p(φ) = p(¬φ) = 0.05 and π₂ with
+        p(φ) = 0.90, p(¬φ) = 0.05 both yield v_neg = 0, receiving identical scores despite π₂
+        being strictly more useful.
+      </div>
+    </div>
+
+    <!-- Axioms -->
+    <h3 style="font-family:'Playfair Display',serif;font-size:1.1rem;margin:2rem 0 0.5rem;color:var(--text);">Four Evaluation Axioms</h3>
+    <p style="font-size:0.85rem;color:var(--text3);margin-bottom:0.5rem;">Any evaluation protocol for logical-reasoning LLMs should satisfy:</p>
+
+    <div class="axioms-grid">
+      <div class="axiom-card">
+        <div class="axiom-tag">A1</div>
+        <div class="axiom-body">
+          <div class="axiom-name">Soundness</div>
+          <div class="axiom-desc">Penalise simultaneous endorsement of P⊨φ and P⊨¬φ under identical premises.</div>
+        </div>
+      </div>
+      <div class="axiom-card">
+        <div class="axiom-tag">A2</div>
+        <div class="axiom-body">
+          <div class="axiom-name">Completeness</div>
+          <div class="axiom-desc">Penalise systematic abstention: a model assigning p(φ) = p(¬φ) = 0 must not receive the maximum score.</div>
+        </div>
+      </div>
+      <div class="axiom-card">
+        <div class="axiom-tag">A3</div>
+        <div class="axiom-body">
+          <div class="axiom-name">Separability</div>
+          <div class="axiom-desc">Two belief functions differing only in commitment level must receive different scores.</div>
+        </div>
+      </div>
+      <div class="axiom-card">
+        <div class="axiom-tag">A4</div>
+        <div class="axiom-body">
+          <div class="axiom-name">Calibration Sensitivity</div>
+          <div class="axiom-desc">Sensitive to systematic over- or under-confidence on the covered (committed) subset via ECE_C.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="highlight-box" style="margin-top:2rem;">
+      <div class="highlight-box-title">✓ Theorem A.3</div>
+      <div class="highlight-box-text">
+        The commitment-aware protocol E_CA reporting (E[v_neg], E[c]) together with coverage and Acc_cov satisfies Axioms A1–A3. With the addition of ECE_C (coverage-conditional expected calibration error), it additionally satisfies A4.
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- LIMITATIONS -->
+<section>
+  <div class="reveal">
+    <div class="section-label">06 · Limitations</div>
+    <h2 class="section-title">Limitations & Future Work</h2>
+
+    <div class="limitations-list">
+      <div class="limit-item">
+        <div class="limit-num">L1</div>
+        <div class="limit-text"><strong style="color:var(--text)">Dataset scale.</strong> Evaluation uses the public FOLIO v0.0 validation split (204 examples). Broader conclusions should be verified on larger splits and additional datasets such as PROOFWRITER or LOGIQA.</div>
+      </div>
+      <div class="limit-item">
+        <div class="limit-num">L2</div>
+        <div class="limit-text"><strong style="color:var(--text)">Elicitation sensitivity.</strong> Commitment depends on the prompt format. Replacing YES/NO with True/False can shift absolute p(φ) values by up to ~0.1, though frontier rank ordering is preserved in preliminary experiments.</div>
+      </div>
+      <div class="limit-item">
+        <div class="limit-num">L3</div>
+        <div class="limit-text"><strong style="color:var(--text)">Two-option normalization.</strong> Softmax over YES/NO ignores other plausible responses. The goal is a controlled probe exposing abstention vs. contradiction, not a complete probabilistic semantics.</div>
+      </div>
+      <div class="limit-item">
+        <div class="limit-num">L4</div>
+        <div class="limit-text"><strong style="color:var(--text)">No external solvers.</strong> Hybrid evaluation integrating theorem provers for ground-truth verification is a promising next step — the protocol is complementary to solver-assisted approaches.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- CITATION -->
+<section id="citation">
+  <div class="reveal">
+    <div class="section-label">07 · Citation</div>
+    <h2 class="section-title">Cite This Work</h2>
+
+    <div class="citation-block" id="bibtex">@inproceedings{
+  meherab2026commitmentaware,
+  title     = {Commitment-Aware Axiomatic Coherence: Measuring Non-Vacuous
+               Consistency in {LMM} Logical Reasoning},
+  author    = {Md Muntaqim Meherab},
+  booktitle = {ICLR 2026 Workshop on Logical Reasoning of Large Language Models},
+  year      = {2026},
+  url       = {https://openreview.net/forum?id=NBZi9VMwuw}
+}</div>
+    <button class="copy-btn" onclick="copyBib()">⎘ Copy BibTeX</button>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <p>
+    Md Muntaqim Meherab · Daffodil International University · Bangladesh<br>
+    <span>ICLR 2026 Workshop on Logical Reasoning of Large Language Models</span> · Rio de Janeiro, Brazil<br>
+    The Fourteenth International Conference on Learning Representations
+  </p>
+</footer>
+
+<script>
+// ─── SCROLL REVEAL ───
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.add('visible'); }
+  });
+}, { threshold: 0.1 });
+
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+// ─── TABS ───
+function showTab(id) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  event.target.classList.add('active');
+  if (id === 'frontier') drawFrontier();
+}
+
+// ─── COPY BIB ───
+function copyBib() {
+  navigator.clipboard.writeText(document.getElementById('bibtex').innerText);
+  const btn = document.querySelector('.copy-btn');
+  btn.textContent = '✓ Copied!';
+  setTimeout(() => btn.textContent = '⎘ Copy BibTeX', 2000);
+}
+
+// ─── FRONTIER CHART ───
+function drawFrontier() {
+  const canvas = document.getElementById('frontierCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+
+  ctx.clearRect(0, 0, W, H);
+
+  // Dark background
+  ctx.fillStyle = '#080d1a';
+  ctx.fillRect(0, 0, W, H);
+
+  const pad = { l: 70, r: 30, t: 30, b: 60 };
+  const cw = W - pad.l - pad.r;
+  const ch = H - pad.t - pad.b;
+
+  // Grid
+  ctx.strokeStyle = 'rgba(99,179,237,0.06)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 5; i++) {
+    const x = pad.l + i * cw / 5;
+    const y = pad.t + i * ch / 5;
+    ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + ch); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + cw, y); ctx.stroke();
+  }
+
+  // Axes
+  ctx.strokeStyle = 'rgba(99,179,237,0.25)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(pad.l, pad.t); ctx.lineTo(pad.l, pad.t + ch); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(pad.l, pad.t + ch); ctx.lineTo(pad.l + cw, pad.t + ch); ctx.stroke();
+
+  // Labels
+  ctx.fillStyle = 'rgba(160,174,192,0.7)';
+  ctx.font = '11px IBM Plex Mono, monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('Mean Commitment E[c]', pad.l + cw / 2, H - 10);
+  ctx.save();
+  ctx.translate(16, pad.t + ch / 2);
+  ctx.rotate(-Math.PI / 2);
+  ctx.fillText('Mean Negation Violation E[v_neg]', 0, 0);
+  ctx.restore();
+
+  // Axis ticks
+  ctx.fillStyle = 'rgba(113,128,150,0.7)';
+  ctx.font = '10px IBM Plex Mono, monospace';
+  const xMax = 2.0, yMax = 0.8;
+  for (let i = 0; i <= 4; i++) {
+    const xv = (i * xMax / 4).toFixed(1);
+    const yv = (i * yMax / 4).toFixed(2);
+    const px = pad.l + (i / 4) * cw;
+    const py = pad.t + ch - (i / 4) * ch;
+    ctx.textAlign = 'center';
+    ctx.fillText(xv, px, pad.t + ch + 16);
+    ctx.textAlign = 'right';
+    ctx.fillText(yv, pad.l - 6, py + 4);
+  }
+
+  // Model data: [name, E[c], E[vneg], coverage, color]
+  const models = [
+    ['Qwen2.5-3B', 0.115, 0.025, 0.074, '#68d391'],
+    ['Qwen2.5-1.5B', 0.674, 0.166, 0.309, '#e8c97e'],
+    ['Phi-2', 1.164, 0.195, 0.417, '#63b3ed'],
+    ['TinyLlama', 1.698, 0.698, 0.794, '#fc8181'],
+  ];
+
+  // Diagonal reference line (v = c - 1 for c > 1)
+  ctx.setLineDash([4, 6]);
+  ctx.strokeStyle = 'rgba(99,179,237,0.2)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  const x1 = pad.l + (1.0 / xMax) * cw;
+  const y1 = pad.t + ch;
+  const x2 = pad.l + (xMax / xMax) * cw;
+  const y2 = pad.t + ch - ((xMax - 1) / yMax) * ch;
+  ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Region labels
+  ctx.fillStyle = 'rgba(104,211,145,0.35)';
+  ctx.font = '9px IBM Plex Mono, monospace';
+  ctx.textAlign = 'left';
+  ctx.fillText('← VACUOUS COHERENCE', pad.l + 4, pad.t + ch - 10);
+  ctx.fillStyle = 'rgba(252,129,129,0.35)';
+  ctx.textAlign = 'right';
+  ctx.fillText('OVER-COMMITMENT →', pad.l + cw - 4, pad.t + 20);
+
+  // Draw points
+  models.forEach(([name, ec, evneg, cov, color]) => {
+    const px = pad.l + (ec / xMax) * cw;
+    const py = pad.t + ch - (evneg / yMax) * ch;
+    const r = 12 + cov * 28;
+
+    // Glow
+    const grd = ctx.createRadialGradient(px, py, 0, px, py, r * 1.8);
+    grd.addColorStop(0, color + '30');
+    grd.addColorStop(1, 'transparent');
+    ctx.fillStyle = grd;
+    ctx.beginPath(); ctx.arc(px, py, r * 1.8, 0, Math.PI * 2); ctx.fill();
+
+    // Circle
+    ctx.fillStyle = color + '18';
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+
+    // Label
+    ctx.fillStyle = color;
+    ctx.font = 'bold 10px IBM Plex Mono, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(name, px, py - r - 6);
+    ctx.fillStyle = 'rgba(160,174,192,0.6)';
+    ctx.font = '9px IBM Plex Mono, monospace';
+    ctx.fillText(`c=${ec}, v=${evneg}`, px, py + r + 12);
+  });
+}
+
+// Auto-draw if frontier tab gets loaded
+setTimeout(() => {
+  // Pre-draw after load
+}, 500);
+
+// ─── BAR ANIMATION ON SCROLL ───
+const tableObserver = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      // bars animate via CSS transition
+    }
+  });
+}, { threshold: 0.1 });
+
+// Animate hero numbers
+function animateCount(el, target, duration = 1200, decimals = 0) {
+  let start = 0;
+  const step = (timestamp) => {
+    if (!start) start = timestamp;
+    const progress = Math.min((timestamp - start) / duration, 1);
+    el.textContent = (progress * target).toFixed(decimals);
+    if (progress < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+window.addEventListener('load', () => {
+  // Trigger bar widths
+  setTimeout(() => {
+    document.querySelectorAll('.bar-fill').forEach(b => {
+      const w = b.style.width;
+      b.style.width = '0';
+      setTimeout(() => b.style.width = w, 200);
+    });
+  }, 500);
+});
+</script>
+</body>
+</html>
